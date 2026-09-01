@@ -5,6 +5,7 @@ export function AuthScreen() {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -47,16 +48,27 @@ export function AuthScreen() {
           dir="ltr"
           className="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm outline-none"
         />
-        <input
-          type="password"
-          required
-          minLength={6}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="סיסמה (לפחות 6 תווים)"
-          dir="ltr"
-          className="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm outline-none"
-        />
+        <div className="relative">
+          <input
+            type={showPassword ? 'text' : 'password'}
+            required
+            minLength={6}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="סיסמה (לפחות 6 תווים)"
+            dir="ltr"
+            className="w-full bg-slate-800 rounded-lg px-3 py-2 pr-10 text-sm outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-label={showPassword ? 'הסתרת הסיסמה' : 'הצגת הסיסמה'}
+            aria-pressed={showPassword}
+            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 text-lg"
+          >
+            {showPassword ? '🙈' : '👁️'}
+          </button>
+        </div>
 
         {error && <p className="text-red-400 text-sm text-center">{error}</p>}
         {info && <p className="text-emerald-400 text-sm text-center">{info}</p>}
@@ -73,6 +85,7 @@ export function AuthScreen() {
       <button
         onClick={() => {
           setMode((m) => (m === 'signin' ? 'signup' : 'signin'))
+          setShowPassword(false)
           setError(null)
           setInfo(null)
         }}
