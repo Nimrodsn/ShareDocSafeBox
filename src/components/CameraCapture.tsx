@@ -131,21 +131,26 @@ export function CameraCapture({ onFileSelected }: CameraCaptureProps) {
         type="file"
         accept="image/*"
         capture="environment"
-        className="hidden"
+        // Mobile browsers ignore programmatic clicks on a display:none file input,
+        // so these stay rendered but visually hidden.
+        className="sr-only"
+        tabIndex={-1}
         onChange={handleChange}
       />
       <input
         ref={galleryInputRef}
         type="file"
         accept="image/*"
-        className="hidden"
+        className="sr-only"
+        tabIndex={-1}
         onChange={handleChange}
       />
       <input
         ref={pdfInputRef}
         type="file"
         accept="application/pdf,.pdf"
-        className="hidden"
+        className="sr-only"
+        tabIndex={-1}
         onChange={handleChange}
       />
       <div className="flex flex-wrap justify-center gap-2">
