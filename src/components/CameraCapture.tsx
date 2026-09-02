@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react'
 import { useLock } from '../lib/state/lockContext'
 import { isPdfAttachment } from '../lib/supabase/attachments'
+// #region agent log
+import { debugLog } from '../lib/debugLog'
+// #endregion
 
 interface CameraCaptureProps {
   onFileSelected: (file: File) => void
@@ -13,10 +16,28 @@ export function CameraCapture({ onFileSelected }: CameraCaptureProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [pdfName, setPdfName] = useState<string | null>(null)
   const { suspendLock, resumeLock } = useLock()
+  // #region agent log
+  const openedAtRef = useRef<number | null>(null)
+  // #endregion
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     try {
       const file = e.target.files?.[0]
+      // #region agent log
+      debugLog(
+        'CameraCapture.tsx:handleChange',
+        'input change fired',
+        {
+          hasFile: !!file,
+          fileName: file?.name ?? null,
+          fileType: file?.type ?? null,
+          fileSizeMB: file ? +(file.size / 1048576).toFixed(2) : null,
+          msSincePickerOpened: openedAtRef.current ? Date.now() - openedAtRef.current : null,
+          sourceAccept: e.target.getAttribute('accept'),
+        },
+        'A,C,D,E',
+      )
+      // #endregion
       if (!file) return
       if (previewUrl) URL.revokeObjectURL(previewUrl)
       if (isPdfAttachment(file.type, file.name)) {
@@ -28,15 +49,51 @@ export function CameraCapture({ onFileSelected }: CameraCaptureProps) {
       }
       onFileSelected(file)
       e.target.value = ''
+      // #region agent log
+      debugLog('CameraCapture.tsx:handleChange', 'file accepted and preview set', { fileName: file.name }, 'C,E')
+      // #endregion
+    } catch (err) {
+      // #region agent log
+      debugLog(
+        'CameraCapture.tsx:handleChange',
+        'handleChange threw',
+        { error: err instanceof Error ? err.message : String(err) },
+        'E',
+      )
+      // #endregion
+      throw err
     } finally {
       resumeLock()
     }
   }
 
   function openInput(ref: React.RefObject<HTMLInputElement | null>) {
+    // #region agent log
+    openedAtRef.current = Date.now()
+    debugLog(
+      'CameraCapture.tsx:openInput',
+      'picker opened - lock suspended',
+      { whichInput: ref === pdfInputRef ? 'pdf' : ref === galleryInputRef ? 'gallery' : 'camera' },
+      'A,B',
+    )
+    // #endregion
     suspendLock()
     ref.current?.click()
-    window.addEventListener('focus', () => resumeLock(), { once: true })
+    window.addEventListener(
+      'focus',
+      () => {
+        // #region agent log
+        debugLog(
+          'CameraCapture.tsx:focus',
+          'window focus fired - lock resumed',
+          { msSincePickerOpened: openedAtRef.current ? Date.now() - openedAtRef.current : null, hidden: document.hidden },
+          'B',
+        )
+        // #endregion
+        resumeLock()
+      },
+      { once: true },
+    )
   }
 
   return (

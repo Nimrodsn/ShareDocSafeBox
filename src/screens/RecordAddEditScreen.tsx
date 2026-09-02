@@ -5,6 +5,9 @@ import { addAttachment } from '../lib/supabase/attachments'
 import { CameraCapture } from '../components/CameraCapture'
 import type { CategoryType } from '../lib/supabase/types'
 import { useVault } from '../lib/state/vaultContext'
+// #region agent log
+import { debugLog } from '../lib/debugLog'
+// #endregion
 
 const CATEGORY_OPTIONS: { value: CategoryType; label: string }[] = [
   { value: 'id_number', label: CATEGORY_LABELS.id_number },
@@ -48,6 +51,14 @@ export function RecordAddEditScreen() {
     if (!fieldValue.trim() || !vault) return
     setSaving(true)
     setError(null)
+    // #region agent log
+    debugLog(
+      'RecordAddEditScreen.tsx:handleSubmit',
+      'submit started',
+      { editMode, pendingFileCount: pendingFiles.length, hasVault: !!vault },
+      'D,E',
+    )
+    // #endregion
     try {
       let recordId = id
       if (editMode && recordId) {
@@ -69,7 +80,24 @@ export function RecordAddEditScreen() {
       }
       if (recordId) {
         for (const file of pendingFiles) {
+          // #region agent log
+          const uploadStart = Date.now()
+          debugLog(
+            'RecordAddEditScreen.tsx:handleSubmit',
+            'attachment upload starting',
+            { recordId, fileName: file.name, fileType: file.type, fileSizeMB: +(file.size / 1048576).toFixed(2) },
+            'D',
+          )
+          // #endregion
           await addAttachment(vault.id, recordId, file)
+          // #region agent log
+          debugLog(
+            'RecordAddEditScreen.tsx:handleSubmit',
+            'attachment upload finished',
+            { fileName: file.name, uploadMs: Date.now() - uploadStart },
+            'D',
+          )
+          // #endregion
         }
       }
       if (editMode && recordId) {
@@ -79,7 +107,15 @@ export function RecordAddEditScreen() {
       } else {
         navigate('/', { replace: true })
       }
-    } catch {
+    } catch (err) {
+      // #region agent log
+      debugLog(
+        'RecordAddEditScreen.tsx:handleSubmit',
+        'submit failed',
+        { error: err instanceof Error ? err.message : String(err) },
+        'D,E',
+      )
+      // #endregion
       setError('שמירה נכשלה, נסו שוב')
     } finally {
       setSaving(false)

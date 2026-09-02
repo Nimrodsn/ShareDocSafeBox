@@ -15,6 +15,10 @@ import { RecordDetailScreen } from './screens/RecordDetailScreen'
 import { SearchScreen } from './screens/SearchScreen'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { BottomNav } from './components/BottomNav'
+// #region agent log
+import { debugLog } from './lib/debugLog'
+import { DebugPanel, isDebugPanelEnabled } from './components/DebugPanel'
+// #endregion
 
 function Loading() {
   return <div className="min-h-full flex items-center justify-center text-slate-500 text-sm">טוען…</div>
@@ -36,6 +40,17 @@ function AppShell() {
     unlock()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id])
+
+  // #region agent log
+  useEffect(() => {
+    debugLog(
+      'App.tsx:lockOverlay',
+      unlocked ? 'unlocked - overlay hidden' : 'LOCKED - overlay covering screen',
+      { unlocked, path: window.location.pathname, hidden: document.hidden },
+      'A,B',
+    )
+  }, [unlocked])
+  // #endregion
 
   if (authLoading) return <Loading />
   if (!user) return <AuthScreen />
@@ -73,6 +88,9 @@ export default function App() {
       <VaultProvider>
         <LockProvider>
           <AppShell />
+          {/* #region agent log */}
+          {isDebugPanelEnabled() && <DebugPanel />}
+          {/* #endregion */}
         </LockProvider>
       </VaultProvider>
     </AuthProvider>

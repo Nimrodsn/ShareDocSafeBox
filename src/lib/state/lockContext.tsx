@@ -1,4 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+// #region agent log
+import { debugLog } from '../debugLog'
+// #endregion
 
 const IDLE_TIMEOUT_SECONDS = 120
 
@@ -28,6 +31,14 @@ export function LockProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     function onVisibilityChange() {
+      // #region agent log
+      debugLog(
+        'lockContext.tsx:onVisibilityChange',
+        'visibility changed',
+        { hidden: document.hidden, suspended: suspendLockRef.current, willLock: document.hidden && !suspendLockRef.current },
+        'B',
+      )
+      // #endregion
       if (document.hidden && !suspendLockRef.current) lock()
     }
     document.addEventListener('visibilitychange', onVisibilityChange)
@@ -39,7 +50,17 @@ export function LockProvider({ children }: { children: ReactNode }) {
 
     function resetTimer() {
       if (idleTimer.current) clearTimeout(idleTimer.current)
-      idleTimer.current = setTimeout(() => lock(), IDLE_TIMEOUT_SECONDS * 1000)
+      idleTimer.current = setTimeout(() => {
+        // #region agent log
+        debugLog(
+          'lockContext.tsx:idleTimer',
+          'idle timeout fired - locking',
+          { idleSeconds: IDLE_TIMEOUT_SECONDS, suspended: suspendLockRef.current, hidden: document.hidden },
+          'A',
+        )
+        // #endregion
+        lock()
+      }, IDLE_TIMEOUT_SECONDS * 1000)
     }
 
     const events = ['pointerdown', 'keydown', 'touchstart'] as const
