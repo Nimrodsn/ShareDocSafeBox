@@ -5,9 +5,6 @@ import { addAttachment } from '../lib/supabase/attachments'
 import { CameraCapture } from '../components/CameraCapture'
 import type { CategoryType } from '../lib/supabase/types'
 import { useVault } from '../lib/state/vaultContext'
-// #region agent log
-import { debugLog } from '../lib/debugLog'
-// #endregion
 
 const CATEGORY_OPTIONS: { value: CategoryType; label: string }[] = [
   { value: 'id_number', label: CATEGORY_LABELS.id_number },
@@ -33,36 +30,6 @@ export function RecordAddEditScreen() {
   const [error, setError] = useState<string | null>(null)
   const [resolvedProfileId, setResolvedProfileId] = useState<string | null>(profileId ?? null)
 
-  // #region agent log
-  const saveButtonRef = useRef<HTMLButtonElement>(null)
-
-  // After a file is attached the layout grows; this checks whether the save button
-  // is still on screen and actually hit-testable, or hidden behind something.
-  useEffect(() => {
-    if (pendingFiles.length === 0) return
-    const el = saveButtonRef.current
-    if (!el) return
-    const r = el.getBoundingClientRect()
-    const cx = r.left + r.width / 2
-    const cy = r.top + r.height / 2
-    const top = document.elementFromPoint(cx, cy) as HTMLElement | null
-    debugLog(
-      'RecordAddEditScreen.tsx:saveButtonReach',
-      'save button geometry after attaching file',
-      {
-        buttonTop: Math.round(r.top),
-        buttonBottom: Math.round(r.bottom),
-        viewportHeight: window.innerHeight,
-        onScreen: r.top >= 0 && r.bottom <= window.innerHeight,
-        disabled: el.disabled,
-        topElementAtCenter: top?.tagName ?? null,
-        topElementIsTheButton: top === el,
-      },
-      'K',
-    )
-  }, [pendingFiles.length])
-  // #endregion
-
   useEffect(() => {
     if (!editMode || !id) return
     getRecord(id).then((r) => {
@@ -81,14 +48,6 @@ export function RecordAddEditScreen() {
     if (!fieldValue.trim() || !vault) return
     setSaving(true)
     setError(null)
-    // #region agent log
-    debugLog(
-      'RecordAddEditScreen.tsx:handleSubmit',
-      'submit started',
-      { editMode, pendingFileCount: pendingFiles.length, hasVault: !!vault },
-      'D,E',
-    )
-    // #endregion
     try {
       let recordId = id
       if (editMode && recordId) {
@@ -110,18 +69,7 @@ export function RecordAddEditScreen() {
       }
       if (recordId) {
         for (const file of pendingFiles) {
-          // #region agent log
-          const uploadStart = Date.now()
-          // #endregion
           await addAttachment(vault.id, recordId, file)
-          // #region agent log
-          debugLog(
-            'RecordAddEditScreen.tsx:handleSubmit',
-            'attachment uploaded',
-            { fileSizeMB: +(file.size / 1048576).toFixed(2), uploadMs: Date.now() - uploadStart },
-            'D',
-          )
-          // #endregion
         }
       }
       if (editMode && recordId) {
@@ -131,15 +79,7 @@ export function RecordAddEditScreen() {
       } else {
         navigate('/', { replace: true })
       }
-    } catch (err) {
-      // #region agent log
-      debugLog(
-        'RecordAddEditScreen.tsx:handleSubmit',
-        'submit failed',
-        { error: err instanceof Error ? err.message : String(err) },
-        'D,E',
-      )
-      // #endregion
+    } catch {
       setError('שמירה נכשלה, נסו שוב')
     } finally {
       setSaving(false)
@@ -232,9 +172,6 @@ export function RecordAddEditScreen() {
 
         <button
           type="submit"
-          // #region agent log
-          ref={saveButtonRef}
-          // #endregion
           disabled={saving || !fieldValue.trim()}
           className="w-full py-3 rounded-full bg-emerald-600 text-slate-50 disabled:opacity-40"
         >
