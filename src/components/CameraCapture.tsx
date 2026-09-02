@@ -29,13 +29,11 @@ export function CameraCapture({ onFileSelected }: CameraCaptureProps) {
         'input change fired',
         {
           hasFile: !!file,
-          fileName: file?.name ?? null,
           fileType: file?.type ?? null,
           fileSizeMB: file ? +(file.size / 1048576).toFixed(2) : null,
           msSincePickerOpened: openedAtRef.current ? Date.now() - openedAtRef.current : null,
-          sourceAccept: e.target.getAttribute('accept'),
         },
-        'A,C,D,E',
+        'C',
       )
       // #endregion
       if (!file) return
@@ -49,19 +47,6 @@ export function CameraCapture({ onFileSelected }: CameraCaptureProps) {
       }
       onFileSelected(file)
       e.target.value = ''
-      // #region agent log
-      debugLog('CameraCapture.tsx:handleChange', 'file accepted and preview set', { fileName: file.name }, 'C,E')
-      // #endregion
-    } catch (err) {
-      // #region agent log
-      debugLog(
-        'CameraCapture.tsx:handleChange',
-        'handleChange threw',
-        { error: err instanceof Error ? err.message : String(err) },
-        'E',
-      )
-      // #endregion
-      throw err
     } finally {
       resumeLock()
     }
@@ -70,36 +55,36 @@ export function CameraCapture({ onFileSelected }: CameraCaptureProps) {
   function openInput(ref: React.RefObject<HTMLInputElement | null>) {
     // #region agent log
     openedAtRef.current = Date.now()
-    debugLog(
-      'CameraCapture.tsx:openInput',
-      'picker opened - lock suspended',
-      { whichInput: ref === pdfInputRef ? 'pdf' : ref === galleryInputRef ? 'gallery' : 'camera' },
-      'A,B',
-    )
     // #endregion
     suspendLock()
     ref.current?.click()
-    window.addEventListener(
-      'focus',
-      () => {
-        // #region agent log
-        debugLog(
-          'CameraCapture.tsx:focus',
-          'window focus fired - lock resumed',
-          { msSincePickerOpened: openedAtRef.current ? Date.now() - openedAtRef.current : null, hidden: document.hidden },
-          'B',
-        )
-        // #endregion
-        resumeLock()
-      },
-      { once: true },
-    )
+    window.addEventListener('focus', () => resumeLock(), { once: true })
   }
 
   return (
     <div className="flex flex-col items-center gap-3">
       {previewUrl && (
-        <img src={previewUrl} alt="תצוגה מקדימה" className="max-h-40 rounded-lg border border-slate-700" />
+        <img
+          src={previewUrl}
+          alt="תצוגה מקדימה"
+          className="max-h-40 rounded-lg border border-slate-700"
+          // #region agent log
+          onLoad={(e) =>
+            debugLog(
+              'CameraCapture.tsx:previewImg',
+              'preview image decoded',
+              {
+                naturalWidth: e.currentTarget.naturalWidth,
+                naturalHeight: e.currentTarget.naturalHeight,
+                megapixels: +((e.currentTarget.naturalWidth * e.currentTarget.naturalHeight) / 1e6).toFixed(1),
+                msSincePickerOpened: openedAtRef.current ? Date.now() - openedAtRef.current : null,
+              },
+              'C',
+            )
+          }
+          onError={() => debugLog('CameraCapture.tsx:previewImg', 'preview image FAILED to decode', {}, 'C')}
+          // #endregion
+        />
       )}
       {pdfName && (
         <div className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 max-w-full">

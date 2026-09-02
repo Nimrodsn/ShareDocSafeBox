@@ -82,19 +82,13 @@ export function RecordAddEditScreen() {
         for (const file of pendingFiles) {
           // #region agent log
           const uploadStart = Date.now()
-          debugLog(
-            'RecordAddEditScreen.tsx:handleSubmit',
-            'attachment upload starting',
-            { recordId, fileName: file.name, fileType: file.type, fileSizeMB: +(file.size / 1048576).toFixed(2) },
-            'D',
-          )
           // #endregion
           await addAttachment(vault.id, recordId, file)
           // #region agent log
           debugLog(
             'RecordAddEditScreen.tsx:handleSubmit',
-            'attachment upload finished',
-            { fileName: file.name, uploadMs: Date.now() - uploadStart },
+            'attachment uploaded',
+            { fileSizeMB: +(file.size / 1048576).toFixed(2), uploadMs: Date.now() - uploadStart },
             'D',
           )
           // #endregion

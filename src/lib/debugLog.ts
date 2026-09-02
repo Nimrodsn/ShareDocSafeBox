@@ -23,6 +23,65 @@ export function readDebugEntries(): DebugEntry[] {
   }
 }
 
+// Heartbeat detects a blocked main thread or a crashed/reloaded page: gaps larger
+// than the interval mean JS stopped running. Timers are throttled while the page is
+// hidden, so `hidden` is recorded to tell throttling apart from a real freeze.
+const HEARTBEAT_MS = 2000
+
+export function installGlobalDebugHooks(): void {
+  let tick = 0
+  let last = Date.now()
+  setInterval(() => {
+    const now = Date.now()
+    const drift = now - last - HEARTBEAT_MS
+    last = now
+    tick += 1
+    if (drift > 1000 || tick % 5 === 0) {
+      debugLog('global:heartbeat', 'heartbeat', { tick, driftMs: drift, hidden: document.hidden }, 'F')
+    }
+  }, HEARTBEAT_MS)
+
+  window.addEventListener('error', (e) => {
+    debugLog(
+      'global:error',
+      'uncaught error',
+      { message: e.message, source: e.filename ? e.filename.split('/').pop() : null, line: e.lineno },
+      'G',
+    )
+  })
+
+  window.addEventListener('unhandledrejection', (e) => {
+    debugLog(
+      'global:unhandledrejection',
+      'unhandled promise rejection',
+      { reason: e.reason instanceof Error ? e.reason.message : String(e.reason).slice(0, 200) },
+      'G',
+    )
+  })
+
+  // Tracks whether taps reach the app at all and which element receives them.
+  // Deliberately records only element identity, never input values.
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      const el = e.target as HTMLElement | null
+      const tag = el?.tagName ?? 'unknown'
+      debugLog(
+        'global:pointerdown',
+        'tap reached the page',
+        {
+          tag,
+          label: tag === 'BUTTON' ? (el?.textContent ?? '').trim().slice(0, 24) : null,
+          inputType: tag === 'INPUT' ? el?.getAttribute('type') : null,
+          topElement: (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null)?.tagName ?? null,
+        },
+        'H',
+      )
+    },
+    true,
+  )
+}
+
 export function debugLog(
   location: string,
   message: string,

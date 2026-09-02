@@ -32,12 +32,9 @@ export function LockProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     function onVisibilityChange() {
       // #region agent log
-      debugLog(
-        'lockContext.tsx:onVisibilityChange',
-        'visibility changed',
-        { hidden: document.hidden, suspended: suspendLockRef.current, willLock: document.hidden && !suspendLockRef.current },
-        'B',
-      )
+      if (document.hidden && !suspendLockRef.current) {
+        debugLog('lockContext.tsx:onVisibilityChange', 'hidden while not suspended - locking', {}, 'A')
+      }
       // #endregion
       if (document.hidden && !suspendLockRef.current) lock()
     }
