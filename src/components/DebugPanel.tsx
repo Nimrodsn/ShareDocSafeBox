@@ -19,7 +19,7 @@ export function isDebugPanelEnabled(): boolean {
 
 export function DebugPanel() {
   const [entries, setEntries] = useState<DebugEntry[]>(() => readDebugEntries())
-  const [open, setOpen] = useState(true)
+  const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -51,8 +51,11 @@ export function DebugPanel() {
   const start = entries[0]?.timestamp ?? 0
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-[60] bg-black/90 text-[10px] text-lime-300 font-mono" dir="ltr">
-      <div className="flex items-center gap-2 px-2 py-1 border-b border-lime-900">
+    <div
+      className="fixed bottom-0 left-0 right-0 z-[60] pointer-events-none text-[10px] text-lime-300 font-mono"
+      dir="ltr"
+    >
+      <div className="flex items-center gap-2 px-2 py-1 border-b border-lime-900 bg-black/90 pointer-events-auto">
         <button type="button" onClick={() => setOpen((v) => !v)} className="text-lime-200 underline">
           {open ? 'hide' : `show (${entries.length})`}
         </button>
@@ -66,7 +69,7 @@ export function DebugPanel() {
         </button>
       </div>
       {open && (
-        <div className="max-h-52 overflow-y-auto px-2 py-1 space-y-0.5">
+        <div className="max-h-52 overflow-y-auto px-2 py-1 space-y-0.5 bg-black/90 pointer-events-auto">
           {entries.length === 0 && <p className="text-lime-600">no logs yet</p>}
           {entries.map((e, i) => (
             <p key={i} className="break-all leading-tight">

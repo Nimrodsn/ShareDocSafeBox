@@ -5,7 +5,7 @@ const SESSION_ID = '8cc855'
 export const DEBUG_STORE_KEY = 'debug-8cc855'
 export const DEBUG_EVENT = 'debug-8cc855-entry'
 // Bumped every deploy so a stale cached bundle is immediately obvious.
-export const BUILD_ID = 'build-5-fix'
+export const BUILD_ID = 'build-6-verify'
 
 export interface DebugEntry {
   sessionId: string
