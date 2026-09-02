@@ -8,6 +8,11 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
+      // #region agent log
+      // Temporary during debugging: ships a service worker that unregisters itself
+      // and clears its caches, so phones stop being served stale bundles.
+      selfDestroying: true,
+      // #endregion
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
       manifest: {

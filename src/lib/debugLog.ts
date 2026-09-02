@@ -4,6 +4,8 @@ const ENDPOINT = 'http://127.0.0.1:7555/ingest/24819420-bd93-438a-9938-7ef5fd500
 const SESSION_ID = '8cc855'
 export const DEBUG_STORE_KEY = 'debug-8cc855'
 export const DEBUG_EVENT = 'debug-8cc855-entry'
+// Bumped every deploy so a stale cached bundle is immediately obvious.
+export const BUILD_ID = 'build-4'
 
 export interface DebugEntry {
   sessionId: string
@@ -24,6 +26,13 @@ export function readDebugEntries(): DebugEntry[] {
 }
 
 export function installGlobalDebugHooks(): void {
+  debugLog(
+    'global:build',
+    'build info',
+    { buildId: BUILD_ID, swControlled: !!navigator.serviceWorker?.controller },
+    'stale-cache',
+  )
+
   window.addEventListener('error', (e) => {
     debugLog(
       'global:error',

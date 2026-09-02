@@ -1,7 +1,7 @@
 // #region agent log
 // Temporary on-screen debug log viewer. Remove once the camera capture issue is resolved.
 import { useEffect, useState } from 'react'
-import { DEBUG_EVENT, DEBUG_STORE_KEY, readDebugEntries, type DebugEntry } from '../lib/debugLog'
+import { BUILD_ID, DEBUG_EVENT, DEBUG_STORE_KEY, readDebugEntries, type DebugEntry } from '../lib/debugLog'
 
 const ENABLE_KEY = 'debug-8cc855-enabled'
 
@@ -56,6 +56,7 @@ export function DebugPanel() {
         <button type="button" onClick={() => setOpen((v) => !v)} className="text-lime-200 underline">
           {open ? 'hide' : `show (${entries.length})`}
         </button>
+        <span className="text-fuchsia-400 font-bold">{BUILD_ID}</span>
         <span className="text-lime-500">logs: {entries.length}</span>
         <button type="button" onClick={copyAll} className="ml-auto text-lime-200 underline">
           {copied ? 'copied!' : 'copy'}
