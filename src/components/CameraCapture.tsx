@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLock } from '../lib/state/lockContext'
 import { isPdfAttachment } from '../lib/supabase/attachments'
 // #region agent log
@@ -18,6 +18,21 @@ export function CameraCapture({ onFileSelected }: CameraCaptureProps) {
   const { suspendLock, resumeLock } = useLock()
   // #region agent log
   const openedAtRef = useRef<number | null>(null)
+
+  // Browsers fire `cancel` on a file input when the picker is dismissed without a
+  // selection, which distinguishes "picker never opened" from "user backed out".
+  useEffect(() => {
+    const inputs = [cameraInputRef.current, galleryInputRef.current, pdfInputRef.current]
+    const onCancel = () =>
+      debugLog(
+        'CameraCapture.tsx:cancel',
+        'file picker dismissed without a file',
+        { msSincePickerOpened: openedAtRef.current ? Date.now() - openedAtRef.current : null },
+        'J',
+      )
+    inputs.forEach((el) => el?.addEventListener('cancel', onCancel))
+    return () => inputs.forEach((el) => el?.removeEventListener('cancel', onCancel))
+  }, [])
   // #endregion
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -55,9 +70,28 @@ export function CameraCapture({ onFileSelected }: CameraCaptureProps) {
   function openInput(ref: React.RefObject<HTMLInputElement | null>) {
     // #region agent log
     openedAtRef.current = Date.now()
+    const el = ref.current
+    const style = el ? window.getComputedStyle(el) : null
+    debugLog(
+      'CameraCapture.tsx:openInput',
+      'about to click hidden file input',
+      {
+        whichInput: ref === pdfInputRef ? 'pdf' : ref === galleryInputRef ? 'gallery' : 'camera',
+        inputExists: !!el,
+        isConnected: el?.isConnected ?? null,
+        display: style?.display ?? null,
+        visibility: style?.visibility ?? null,
+        capture: el?.getAttribute('capture'),
+        accept: el?.getAttribute('accept'),
+      },
+      'I',
+    )
     // #endregion
     suspendLock()
     ref.current?.click()
+    // #region agent log
+    debugLog('CameraCapture.tsx:openInput', 'click() returned', { msToClick: Date.now() - openedAtRef.current }, 'I')
+    // #endregion
     window.addEventListener('focus', () => resumeLock(), { once: true })
   }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { CATEGORY_LABELS, createRecord, getRecord, updateRecord } from '../lib/supabase/records'
 import { addAttachment } from '../lib/supabase/attachments'
@@ -32,6 +32,36 @@ export function RecordAddEditScreen() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [resolvedProfileId, setResolvedProfileId] = useState<string | null>(profileId ?? null)
+
+  // #region agent log
+  const saveButtonRef = useRef<HTMLButtonElement>(null)
+
+  // After a file is attached the layout grows; this checks whether the save button
+  // is still on screen and actually hit-testable, or hidden behind something.
+  useEffect(() => {
+    if (pendingFiles.length === 0) return
+    const el = saveButtonRef.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    const cx = r.left + r.width / 2
+    const cy = r.top + r.height / 2
+    const top = document.elementFromPoint(cx, cy) as HTMLElement | null
+    debugLog(
+      'RecordAddEditScreen.tsx:saveButtonReach',
+      'save button geometry after attaching file',
+      {
+        buttonTop: Math.round(r.top),
+        buttonBottom: Math.round(r.bottom),
+        viewportHeight: window.innerHeight,
+        onScreen: r.top >= 0 && r.bottom <= window.innerHeight,
+        disabled: el.disabled,
+        topElementAtCenter: top?.tagName ?? null,
+        topElementIsTheButton: top === el,
+      },
+      'K',
+    )
+  }, [pendingFiles.length])
+  // #endregion
 
   useEffect(() => {
     if (!editMode || !id) return
@@ -202,6 +232,9 @@ export function RecordAddEditScreen() {
 
         <button
           type="submit"
+          // #region agent log
+          ref={saveButtonRef}
+          // #endregion
           disabled={saving || !fieldValue.trim()}
           className="w-full py-3 rounded-full bg-emerald-600 text-slate-50 disabled:opacity-40"
         >
