@@ -10,7 +10,6 @@ interface CameraCaptureProps {
 }
 
 export function CameraCapture({ onFileSelected }: CameraCaptureProps) {
-  const cameraInputRef = useRef<HTMLInputElement>(null)
   const galleryInputRef = useRef<HTMLInputElement>(null)
   const pdfInputRef = useRef<HTMLInputElement>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
@@ -22,7 +21,7 @@ export function CameraCapture({ onFileSelected }: CameraCaptureProps) {
   // Browsers fire `cancel` on a file input when the picker is dismissed without a
   // selection, which distinguishes "picker never opened" from "user backed out".
   useEffect(() => {
-    const inputs = [cameraInputRef.current, galleryInputRef.current, pdfInputRef.current]
+    const inputs = [galleryInputRef.current, pdfInputRef.current]
     const onCancel = () =>
       debugLog(
         'CameraCapture.tsx:cancel',
@@ -76,7 +75,7 @@ export function CameraCapture({ onFileSelected }: CameraCaptureProps) {
       'CameraCapture.tsx:openInput',
       'about to click hidden file input',
       {
-        whichInput: ref === pdfInputRef ? 'pdf' : ref === galleryInputRef ? 'gallery' : 'camera',
+        whichInput: ref === pdfInputRef ? 'pdf' : 'gallery',
         inputExists: !!el,
         isConnected: el?.isConnected ?? null,
         display: style?.display ?? null,
@@ -127,20 +126,11 @@ export function CameraCapture({ onFileSelected }: CameraCaptureProps) {
         </div>
       )}
       <input
-        ref={cameraInputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        // Mobile browsers ignore programmatic clicks on a display:none file input,
-        // so these stay rendered but visually hidden.
-        className="sr-only"
-        tabIndex={-1}
-        onChange={handleChange}
-      />
-      <input
         ref={galleryInputRef}
         type="file"
         accept="image/*"
+        // Mobile browsers ignore programmatic clicks on a display:none file input,
+        // so these stay rendered but visually hidden.
         className="sr-only"
         tabIndex={-1}
         onChange={handleChange}
@@ -154,13 +144,6 @@ export function CameraCapture({ onFileSelected }: CameraCaptureProps) {
         onChange={handleChange}
       />
       <div className="flex flex-wrap justify-center gap-2">
-        <button
-          type="button"
-          onClick={() => openInput(cameraInputRef)}
-          className="px-4 py-2 rounded-full bg-slate-800 text-sm text-slate-100"
-        >
-          {previewUrl ? 'צילום נוסף' : 'צילום מסמך'}
-        </button>
         <button
           type="button"
           onClick={() => openInput(galleryInputRef)}
