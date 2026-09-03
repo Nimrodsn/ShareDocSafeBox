@@ -18,7 +18,9 @@ export function RecordCard({ record }: { record: RecordRow }) {
       <span className="text-xl">{CATEGORY_ICON[record.category_type] ?? '📎'}</span>
       <div className="flex-1 min-w-0">
         <p className="font-medium truncate">{record.category_label}</p>
-        <p className="text-xs text-slate-500">•••• (הצג בפרטי הרשומה)</p>
+        <p className="text-xs text-slate-400 font-mono truncate text-right" dir="ltr">
+          {record.field_value}
+        </p>
       </div>
       {record.has_attachments && <span title="יש קובץ מצורף">📷</span>}
     </Link>
