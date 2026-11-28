@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { createProfile, listProfiles } from '../lib/supabase/profiles'
-import { listAllRecords } from '../lib/supabase/records'
+import { supabase } from '../lib/supabase/client'
 import type { ProfileRow, RelationshipTag } from '../lib/supabase/types'
 import { ProfileAvatar } from '../components/ProfileAvatar'
 import { useVault } from '../lib/state/vaultContext'
@@ -27,7 +27,7 @@ export function HomeScreen() {
   async function reload() {
     if (!vault) return
     setLoading(true)
-    const [profileList, records] = await Promise.all([listProfiles(vault.id), listAllRecords(vault.id)])
+    const [profileList, records] = await Promise.all([listProfiles(vault.id), supabase.from('records').select('profile_id').eq('vault_id', vault.id).then(({ data, error }) => { if (error) throw error; return (data ?? []) as { profile_id: string }[] })])
     setProfiles(profileList)
     const counts: Record<string, number> = {}
     for (const r of records) counts[r.profile_id] = (counts[r.profile_id] ?? 0) + 1
